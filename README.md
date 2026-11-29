@@ -1,58 +1,57 @@
 # MRRO
-MALTA REPROGRAPHIC RIGHTS ORGANISATION
 
-See the [changelog](CHANGELOG.md) for updates to the Google Sheets administrator workflow.
+Malta Reprographic Rights Organisation distribution tools.
 
-**MRRO.py** - Reads in separate publisher submissions in the form of spreadsheets (Excel)
-following the default template. Works out payout per book based on given formula.
-Exports three CSV files:
+**The current operating system uses Google Sheets and a workbook-bound Google Apps Script.** The Python calculator and Excel templates remain in this repository for historical reference and separate template work. They are not the entry point for the current annual workflow.
 
-- all books from all publishers including all relevant parameters and calculations
-- publisher payments
-- author payments
+## Start Here
 
-All spreadsheets should be in a folder with nothing else in the folder (except files
-created by this software itself which are added in the same folder and can remain there)
+- [Administrator guide](docs/MRRO%20Distribution%20System.md): annual submissions, validation, import, corrections, and payments.
+- [Maintainer handover](docs/HANDOVER.md): what the repository contains, what must be supplied privately, known limits, and takeover checks.
+- [Apps Script maintenance](apps-script/README.md): the bound script and formula-upgrade procedure.
+- [Changelog](CHANGELOG.md): recorded Google Sheets changes and September 2026 checks.
 
-### Usage:
-When you run the application you'll have two prompts:
+## Current Google Sheets Workflow
 
-- First prompt - enter path of folder with spreadsheets (option-command-c will copy
-the path on macOS when folder is selected in Finder)
-- Second prompt - enter amount of money to be distributed (total funds - admin charges)
+The administrator uses an Administrator Master, an administrator template, and separate publisher workbooks. Publishers enter books in their own sheets. The master retains earlier years and calculates publisher and author payments.
 
-Three files will be created each time the software runs with the required outputs.
-The files will be in CSV format, and therefore, can be opened with Excel
-or any other spreadsheet software. Files have a timestamp in the file name showing when they
-were created.
+1. Set the distributable fund and eligible years in **Settings**. The latest eligible year is the submission year.
+2. Register publisher workbook links in **Import status**, with the publisher's Google-account email in column I if the system should manage that person's access.
+3. Publishers correct their sheets until **READY TO SUBMIT** and tell the administrator separately. There is no Submit button.
+4. Select publisher rows and use **Validate**, then **Import and freeze**. Use **Reopen** followed by **Refresh** for corrections. **Reopen and reset** is a different action that clears the publisher entry area for a new annual cycle.
+5. Before using the payment results, check the licence total against the fund and check that publisher and author totals are each half of it.
 
-Application runs on macOS only. No Windows version is available at present
+Deleting an entire book row from **All books** updates the calculations and payment sheets. It does not change the publisher's submission. Refresh can bring a deleted book back unless its source submission is corrected first.
 
-## Validated submission template
+The script is [apps-script/Code.gs](apps-script/Code.gs), bound to the administrator workbook through **Extensions → Apps Script**, not deployed as a web application. Git changes do not automatically update the live workbook. The repository does not contain a complete workbook builder or the private live workbook register. See the handover before attempting restoration or deployment.
 
-Run `python create_validated_template.py MRRO_submission_template.xlsx` to make a
-copy/paste-friendly publisher workbook. Publishers enter or paste book rows in one
-table and the workbook marks invalid rows in red. A submission is not ready until
-each record has a valid year, title, comma-separated authors, positive whole page
-count, positive price, and a classification of 1, 2, or 3. Exact duplicate rows
-and repeated non-empty ISBNs are also reported.
+## Repository Contents
 
-The template is deliberately separate from the legacy spreadsheet format consumed
-by `mrro.py`. It is the new submission format; the distribution script will need a
-small follow-up update to read its `Year of publication` column directly.
+- `apps-script/`: current administrator automation source and maintenance notes.
+- `docs/`: administrator operating guide and maintainer handover.
+- `mrro.py`: legacy Excel-to-CSV calculator.
+- `spreadsheet template/`: legacy section-based Excel submission format.
+- `create_validated_template.py` and `validated_template.py`: separate validated Excel template generator.
+- `requirements.txt`: historical Python dependencies, including old pinned versions. These are not needed to use the Google Sheets system.
 
-### Notes:
+## Legacy Python Calculator
 
-- Authors must be seperated by commas, for example `John Smith, Mary White`
-- Publisher name should follow the colon in cell `"Name of Company/Self Published Author: "`
-- Rows with entries `"List of books published in YYYY"` are required and should not be modified in anyway, except for changing the year
-- Retail price should not include currency, so input `5.25` for example
-- The column `"Melitensia (1), Adult (2), Children's (3)"` should only include the numbers `1`, `2`, or `3`
-- **No other changes should be make to the template spreadsheet**
+`mrro.py` reads the old section-based Excel format, prompts for a submission folder and distributable fund, and writes timestamped CSV files for all books, publisher payments, and author payments.
 
+Preserve the original template's publisher-name label, yearly section headings, and column layout. Separate multiple authors with commas. Run only on disposable copies of inputs in a dedicated folder.
 
+This is historical code, not a verified modern installation recipe. It uses older pandas APIs, and its dependency pins have not been validated here on current Python versions or operating systems. The old macOS-only claim is not a verified restriction, and Windows/Linux support is not established either. Review and test compatibility before relying on it. Do not treat its outputs as interchangeable with the current Sheets system without a comparison.
 
-### Known Issues
+## Separate Validated Excel Template
 
-- Currently, this code is Mac only. However, the only platform-specific aspect of the code is the macOS-style path names which use /. Therefore, code should run fine on Unix/Linux systems. The forward slash can be changed to a backslash to run on Windows. The code should then run fine on Windows, too. However, this hasn't been tested in this version
-- The template must be followed and not altered in any way for the code to run smoothly. In future versions, the template is likely to be changed to make data entry and collection more robust
+With XlsxWriter available, generate a workbook with:
+
+```sh
+python create_validated_template.py MRRO_submission_template.xlsx
+```
+
+This intermediate template validates rows and reports duplicate records and non-empty ISBNs. Its publication-year validation is fixed to **2016–2025**, and it requires positive prices. Those rules are not the current Google Sheets submission rules. `mrro.py` has not been adapted to read this template's explicit year column. Neither file should be presented as a drop-in replacement for the current publisher workbook.
+
+## Access and Private Data
+
+This repository is public, so a new maintainer can read and clone it without an invitation. Repository write access, live Google Drive access, and authority to change publisher permissions are separate decisions. Do not commit live workbook links, publisher emails, payment records, credentials, or private backups here.
